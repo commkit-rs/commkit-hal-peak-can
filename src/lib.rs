@@ -19,8 +19,22 @@ pub struct CanDevice {
 }
 
 impl CanDevice {
+    pub fn id(&self) -> String {
+        format!("peak-can:0x{:X}", self.handle)
+    }
+
     pub fn handle(&self) -> u16 {
         self.handle
+    }
+}
+
+impl std::fmt::Display for CanDevice {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(
+            f,
+            "CAN   0x{:X}  {}  controller {}  {:?}",
+            self.handle, self.name, self.controller, self.condition
+        )
     }
 }
 
