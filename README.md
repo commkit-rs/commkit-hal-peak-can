@@ -1,2 +1,3 @@
 # commkit-hal-peak-can
-Hardware abstractions for the PEAK line of CAN peripherals on Windows
+
+This crate connects Windows PEAK adapters to [commkit](https://github.com/commkit-rs/commkit) through PCAN-Basic. `enumerate()` lists attached channels, and `CanLink` sends and receives Classic CAN and CAN FD frames with software filters and transmit confirmation for ISO-TP. Run `cargo run --example enumerate` to list devices.
