@@ -1,9 +1,11 @@
 #![cfg(windows)]
 
+mod device;
 mod driver;
 mod frame;
 mod link;
 mod timing;
+pub use device::{Device, devices};
 
 pub use link::CanLink;
 pub use peak_can::{error::CanError as PeakError, hw::ChannelConditionStatus};

@@ -1,19 +1,18 @@
 [package]
 name = "commkit-hal-peak-can"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license = "MIT"
-
 description = "Windows PEAK CAN device access and enumeration for commkit"
 repository = "https://github.com/commkit-rs/commkit-hal-peak-can"
 readme = "README.md"
-
 authors = ["Nick Daria <contact@nickdaria.com>"]
 categories = ["hardware-support"]
 keywords = ["can", "pcan", "peak", "windows"]
 
 [target.'cfg(windows)'.dependencies]
-commkit = { path = "../commkit", version = "0.1.0" }
-commkit-link-can = { path = "../commkit-link-can", version = "0.1.0" }
+commkit = { path = "../commkit", version = "0.2.0" }
+commkit-hal-desktop = { path = "../commkit-hal-desktop", version = "0.2.0", default-features = false }
+commkit-link-can = { path = "../commkit-link-can", version = "0.2.0" }
 peak-can = "0.2"
 peak-can-sys = "0.2"
