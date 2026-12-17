@@ -12,10 +12,6 @@ use std::collections::VecDeque;
 
 const RX_CAPACITY: usize = 4096;
 
-fn matches(filters: &[CanFilter], frame: &CanFrame) -> bool {
-    !frame.rtr && filters.iter().any(|filter| filter.matches(frame.id))
-}
-
 fn echo_matches(tx: CanFrame, echo: CanFrame) -> bool {
     tx == echo || (tx.rtr && echo.rtr && tx.id == echo.id && tx.data().len() == echo.data().len())
 }
@@ -27,8 +23,7 @@ pub struct CanLink {
     pending: Option<CanFrame>,
     tracked: bool,
     received: VecDeque<CanFrame>,
-    filters: Option<Vec<CanFilter>>,
-    staged: Vec<CanFilter>,
+    filters: commkit_link_can::SoftwareFilters,
 }
 
 impl CanLink {
@@ -41,8 +36,7 @@ impl CanLink {
             pending: None,
             tracked: false,
             received: VecDeque::new(),
-            filters: None,
-            staged: Vec::new(),
+            filters: Default::default(),
         }
     }
 
@@ -72,9 +66,7 @@ impl CanLink {
                     }
                 }
                 Some(Event::Frame(frame)) => {
-                    if let Some(filters) = &self.filters
-                        && !matches(filters, &frame)
-                    {
+                    if !self.filters.accepts_data(&frame) {
                         continue;
                     }
                     if self.received.len() == RX_CAPACITY {
@@ -210,26 +202,17 @@ impl ConfigurableLink for CanLink {
 
 impl CanFilterBackend for CanLink {
     fn begin(&mut self) {
-        self.staged.clear();
+        self.filters.begin();
     }
-
-    fn add(&mut self, filter: CanFilter) -> Result<(), CanFilterError> {
-        if !filter.is_valid() {
-            return Err(CanFilterError::InvalidFilter);
-        }
-        self.staged.push(filter);
+    fn add(&mut self, f: CanFilter) -> std::result::Result<(), CanFilterError> {
+        self.filters.add(f)
+    }
+    fn commit(&mut self) -> std::result::Result<(), CanFilterError> {
+        self.filters.commit()?;
+        self.received.retain(|f| self.filters.accepts_data(f));
         Ok(())
     }
-
-    fn commit(&mut self) -> Result<(), CanFilterError> {
-        let filters = self.filters.get_or_insert_default();
-        std::mem::swap(filters, &mut self.staged);
-        self.received.retain(|frame| matches(filters, frame));
-        self.staged.clear();
-        Ok(())
-    }
-
     fn abort(&mut self) {
-        self.staged.clear();
+        self.filters.abort();
     }
 }

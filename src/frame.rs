@@ -1,7 +1,5 @@
-use commkit_link_can::{CanError, CanFrame, CanId};
+use commkit_link_can::{CanError, CanFrame, CanId, Dlc};
 use peak_can_sys as sys;
-
-const LENGTHS: [usize; 16] = [0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 20, 24, 32, 48, 64];
 
 pub(super) fn encode(frame: &CanFrame) -> Result<sys::TPEAKMsgFD, CanError> {
     frame.validate()?;
@@ -19,16 +17,13 @@ pub(super) fn encode(frame: &CanFrame) -> Result<sys::TPEAKMsgFD, CanError> {
         flags |= sys::PEAK_MESSAGE_RTR;
     }
     let len = frame.data().len();
-    let dlc = LENGTHS
-        .iter()
-        .position(|&n| n == len)
-        .ok_or(CanError::DataTooLong)?;
+    let dlc = Dlc::new(len as u8).ok_or(CanError::DataTooLong)?;
     let mut data = [0; 64];
     data[..len].copy_from_slice(frame.data());
     Ok(sys::TPEAKMsgFD {
         ID: id,
         MSGTYPE: flags as u8,
-        DLC: dlc as u8,
+        DLC: dlc.code(),
         DATA: data,
     })
 }
@@ -40,7 +35,7 @@ pub(super) fn decode(id: u32, flags: u8, dlc: u8, data: &[u8]) -> Result<CanFram
     } else {
         CanId::Standard(id.try_into().map_err(|_| CanError::InvalidId)?)
     };
-    let len = *LENGTHS.get(usize::from(dlc)).ok_or(CanError::DataTooLong)?;
+    let len = Dlc::from_code(dlc).ok_or(CanError::DataTooLong)?.len();
     let bytes = data.get(..len).ok_or(CanError::DataTooLong)?;
     CanFrame::new(
         id,

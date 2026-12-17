@@ -1,4 +1,4 @@
-#![cfg(windows)]
+#![cfg(all(windows, target_pointer_width = "64"))]
 
 mod device;
 mod driver;

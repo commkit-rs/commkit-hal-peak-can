@@ -1,4 +1,4 @@
-#[cfg(windows)]
+#[cfg(all(windows, target_pointer_width = "64"))]
 fn main() -> Result<(), commkit_hal_peak_can::PeakError> {
     for device in commkit_hal_peak_can::enumerate()? {
         println!(
@@ -13,7 +13,7 @@ fn main() -> Result<(), commkit_hal_peak_can::PeakError> {
     Ok(())
 }
 
-#[cfg(not(windows))]
+#[cfg(not(all(windows, target_pointer_width = "64")))]
 fn main() {
-    eprintln!("PEAK CAN enumeration requires Windows and PCAN-Basic.");
+    eprintln!("PEAK CAN enumeration requires 64-bit Windows and PCAN-Basic.");
 }
